@@ -1,0 +1,19 @@
+{
+  "_commentaire": "Gabarit uniquement : remplacer les valeurs null après relevé réel. Adapter le schéma à NKSerialization.",
+  "longueur": null,
+  "largeur": null,
+  "hauteur": null,
+  "epaisseur_mur": null,
+  "porte": {
+    "largeur": null,
+    "hauteur": null,
+    "position_x": null,
+    "position_z": null
+  },
+  "ecran": {
+    "largeur": null,
+    "hauteur": null,
+    "position_x": null,
+    "position_z": null
+  }
+}
