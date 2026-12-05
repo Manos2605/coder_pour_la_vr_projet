@@ -1,6 +1,6 @@
 # Décisions du projet
 
-## S1 — Repère spatial (proposition à confirmer par l'équipe)
+## S1: Repère spatial (proposition à confirmer par l'équipe)
 
 ### Problème
 Définir un repère unique pour reconstruire la salle.

@@ -1,4 +1,4 @@
-# Module interaction — Dimitry
+# Module interaction - Dimitry
 
 À implémenter par Dimitry à partir de `NKXRDemo` :
 - initialisation et cycle de vie de la session NKXR ;
