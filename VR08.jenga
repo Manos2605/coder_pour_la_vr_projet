@@ -6,8 +6,7 @@
 
 from Jenga import *
 
-kitpaths("../../KitNkentseu")
-loadkit("KitNkentseu")
+useconfig("../../KitNkentseu/KitNkentseu.jenga")
 
 with workspace("VR08"):
     configurations(['Debug', 'Release'])

@@ -310,7 +310,6 @@ int nkmain(const NkEntryState &state) {
 #endif
 
 	if (device == nullptr || !device->IsValid()) {
-		devInfo.api = NkGraphicsApi::NK_GFX_API_NONE;
 		devInfo.context.vulkan.extraInstanceExtCount = 0;
 		devInfo.context.vulkan.extraDeviceExtCount = 0;
 		devInfo.context.vulkan.pickPhysicalDevice = nullptr;
@@ -318,8 +317,14 @@ int nkmain(const NkEntryState &state) {
 		if (device != nullptr) {
 			NkDeviceFactory::Destroy(device);
 		}
-		device = NkDeviceFactory::CreateAutoDetect(devInfo);
+		devInfo.api = NkGraphicsApi::NK_GFX_API_OPENGL;
+		device = NkDeviceFactory::CreateForApi(NkGraphicsApi::NK_GFX_API_OPENGL, devInfo);
+		if (device == nullptr || !device->IsValid()) {
+			devInfo.api = NkGraphicsApi::NK_GFX_API_NONE;
+			device = NkDeviceFactory::CreateAutoDetect(devInfo);
+		}
 	}
+	
 	if (!device || !device->IsValid()) {
 		logger.Error("[VR08] Création device RHI KO");
 		if (xrSession != nullptr) {

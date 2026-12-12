@@ -15,8 +15,8 @@
     "reportUndefinedVariable": "warning",
     "reportWildcardImportFromLibrary": "none",
     "extraPaths": [
-        "F:/Users/sonwa/Desktop/Art_Numerique/AIA4/coder_pour_la_vr/Jenga",
+        "D:/Users/sonwa/Documents/Art Numerique/AIA-4/Semestre 1/Coder pour la VR, l'AR et l'XR/projets/Jenga",
         ".jenga/typings"
     ],
-    "_jengaIdeConfigVersion": "fa22ef54b52827a2"
+    "_jengaIdeConfigVersion": "931d1d8fc68e93cc"
 }
