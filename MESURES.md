@@ -5,16 +5,25 @@ par des estimations. Pour chaque essai, indiquer la date, la machine et la méth
 
 ## Jalon S1: Pièce vide en stéréo
 ### S1: Maxence 23P004
-- Date :
-- Processeur :
-- Carte graphique :
-- Mémoire RAM :
-- Version des kits :
+- Date : 2026-12-12
+- Processeur : AMD Ryzen 7 5700U with Radeon Graphics
+- Carte graphique : AMD Radeon(TM) Graphics (intégrée)
+- Mémoire RAM : 16 Go
+- Version des kits : Nkentseu du 2026-12-03 (`KIT.txt`), Jenga v2.10.3
 - Configuration : Release
-- Durée : 60 secondes
-- Temps d'image moyen (ms) :
-- Temps d'image maximal / pire temps (ms) :
-- Méthode / observations :
+- Durée : 60 secondes (14 fenêtres de 300 images, 4 200 images, ~68,6 s)
+- Temps d'image moyen (ms) : 16,33
+- Temps d'image maximal / pire temps (ms) : 67,25 (première fenêtre, lancement) ; 30,05 au plus après démarrage
+- Méthode / observations : `jenga run --config Release`, backend `OpenGL`, pièce vide (`NK_VR08_MEUBLES=0`), stéréo `639×712` par œil, IPD 0,063 m, V-Sync 60 Hz. La tête est figée par `NK_XR_SIM_POSE="0,0,0,1.7,2.6"` (position dans la salle : x=4,38 m, y=1,70 m, z=5,60 m, face au mur avant) : le simulateur n'a pas de rotation automatique de la tête. Relevé par `CompteurCadence300` (`NkChrono`) ; `GetPerfMetrics()` n'est pas disponible en mode simulateur. La cadence moyenne vaut 61,2 i/s, donc la moyenne est bornée par la V-Sync. Journal : `logs/app_2026-12-12_175300_6212.log`.
+
+### S1: Maxence 23P004
+
+La scène lit les cotes dans `donnees/piece.json` et les écrit au journal au
+démarrage : `[VR08][Piece] Salle 8.76 x 6.92 x 3.50 m`. Les trois cotes
+vérifiées : longueur 8,76 m, largeur 6,92 m, hauteur 3,50 m. Écart avec le
+relevé : 0 (même fichier). La comparaison au mètre virtuel n'a pas pu être prise
+en photo : le mètre a été retiré de la scène à la demande de Maxence le
+2026-12-12.
 
 ### S1: Dimitry 23P002
 - Date : 2026-12-05
@@ -27,3 +36,11 @@ par des estimations. Pour chaque essai, indiquer la date, la machine et la méth
 - Temps d'image moyen (ms) : 16.46
 - Temps d'image maximal / pire temps (ms) : 33.13
 - Méthode / observations : Exécution en configuration Release (`jenga run --config Release`) avec le backend `OpenGL` (`NK_GFX_BACKEND=opengl`) dans la pièce vide en stéréo (`NK_XR_SPACE_STAGE`, résolution `639×712` par œil en fenêtre `1280×720`, IPD = 0.063 m), rotation continue de la tête à la souris pendant 60 secondes (3 600 images, 12 fenêtres de 300 images), relevé via `CompteurCadence300` (`NkChrono`) et `GetPerfMetrics()` (`N/A` en mode simulateur, cadence moyenne relevée : 60.8 i/s avec V-Sync 60 Hz).
+
+## Jalon S2: Cinq meubles chargés et posés
+### S2: Maxence 23P004
+- Date : 2026-12-12
+- Méthode : `donnees/dispositions/essai.json` (U de 5 tables + 12 chaises) chargé avec `NKSerialization`, maillages `.glb` importés une fois par type ; captures `docs/photos/j2_u_test_*.png`.
+- Observation : 17 meubles visibles. Les couleurs viennent d'un `tint` par type ; les matériaux glTF importés ne sont pas encore reliés au rendu (voir DECISIONS.md).
+
+### S2: Dimitry 23P002

@@ -58,61 +58,8 @@ NK_REGISTER_ENTRY_APPDATA_UPDATER(ConfigureAppData)
 
 namespace {
 
-	// Soumission de la scène VR-08 (identique pour les deux yeux).
-	// Repère convenu : origine au sol (y = 0) dans le coin gauche du mur écran,
-	// +X vers la droite, +Y vers le haut, -Z vers l'écran.
-	void SubmitSceneVR08(NkRender3D *r3d, NkMeshSystem *meshes, float32 animTime, bool selectHeld) {
-		(void)animTime;
-
-		// Remplace ce bloc de référence par l'appel au module src/piece/ de Maxence :
-		// piece.Submit(r3d, meshes);
-
-		// 1) Sol de la salle (repère provisoire 8 m x 10 m en attendant piece.json)
-		{
-			NkDrawCall3D dc;
-			dc.mesh = meshes->GetPlane();
-			dc.transform = NkMat4f::Translate({ 4.f, 0.f, -5.f }) * NkMat4f::Scale({ 8.f, 1.f, 10.f });
-			dc.aabb = { { 0.f, -0.05f, -10.f }, { 8.f, 0.05f, 0.f } };
-			dc.castShadow = false;
-			dc.tint = { 0.22f, 0.22f, 0.24f };
-			dc.metallic = 0.f;
-			dc.roughness = 0.9f;
-			r3d->Submit(dc);
-		}
-
-		// 2) Écran de projection sur le mur Z = 0 (repère de visibilité)
-		{
-			NkDrawCall3D dc;
-			dc.mesh = meshes->GetCube();
-			dc.transform = NkMat4f::Translate({ 4.f, 1.65f, -0.06f }) * NkMat4f::Scale({ 2.4f, 1.35f, 0.05f });
-			dc.aabb = { { 2.7f, 0.9f, -0.15f }, { 5.3f, 2.4f, 0.05f } };
-			dc.tint = { 0.92f, 0.94f, 0.98f };
-			dc.metallic = 0.f;
-			dc.roughness = 0.35f;
-			r3d->Submit(dc);
-		}
-
-		// 3) Mètre virtuel au sol (1,00 m gradué en deux segments de 0,50 m)
-		{
-			NkDrawCall3D seg1;
-			seg1.mesh = meshes->GetCube();
-			seg1.transform = NkMat4f::Translate({ 1.25f, 0.015f, -2.0f }) * NkMat4f::Scale({ 0.50f, 0.03f, 0.06f });
-			seg1.aabb = { { 0.95f, 0.f, -2.1f }, { 1.55f, 0.06f, -1.9f } };
-			seg1.tint = selectHeld ? NkVec3f{ 1.f, 0.3f, 0.2f } : NkVec3f{ 0.95f, 0.75f, 0.1f };
-			seg1.metallic = 0.f;
-			seg1.roughness = 0.5f;
-			r3d->Submit(seg1);
-
-			NkDrawCall3D seg2;
-			seg2.mesh = meshes->GetCube();
-			seg2.transform = NkMat4f::Translate({ 1.75f, 0.015f, -2.0f }) * NkMat4f::Scale({ 0.50f, 0.03f, 0.06f });
-			seg2.aabb = { { 1.45f, 0.f, -2.1f }, { 2.05f, 0.06f, -1.9f } };
-			seg2.tint = { 0.15f, 0.15f, 0.18f };
-			seg2.metallic = 0.f;
-			seg2.roughness = 0.5f;
-			r3d->Submit(seg2);
-		}
-	}
+	// La scène de la salle vient de src/piece/ (module de Maxence).
+	// L'instance et le chargement sont faits dans nkmain.
 
 	// Caméra NKRenderer depuis une vue XR (pose + FOV asymétrique).
 	NkCamera3D CameraFromXrView(const nkxr::NkXrView &view, const math::NkVec3f &viewerOffset) {
@@ -171,7 +118,7 @@ namespace {
 	}
 #endif
 
-	// Compteur de cadence (Fiche 1.5) : moyenne et pire temps sur 300 images.
+	// Compteur de cadence : moyenne et pire temps sur 300 images.
 	struct CompteurCadence300 {
 		static constexpr uint32 kFenetre = 300u;
 		NkChrono chronoFrame;
@@ -485,10 +432,22 @@ int nkmain(const NkEntryState &state) {
 	const bool xrShadowOn = (EnvU64("NK_XR_SHADOW", 1) != 0);
 	const bool spectatorView = (EnvU64("NK_XR_SPECTATOR", xrBound ? 1 : 0) != 0);
 
-	// Position initiale de départ dans la pièce (à 3 m devant l'écran)
-	NkVec3f worldOffset(4.0f, 0.0f, -3.0f);
+	// Position initiale de départ dans la pièce (au milieu, à 3 m du mur avant)
+	NkVec3f worldOffset(4.38f, 0.0f, 3.0f);
 	NkChrono locoChrono;
 	CompteurCadence300 cadence;
+
+	// Fiche 1.4 et 2.1 : la salle et les meubles.
+	vr08::Piece piece;
+	if (!piece.Charger("donnees/piece.json", "donnees/meubles/catalogue.json",
+					   "donnees/dispositions/essai.json")) {
+		logger.Error("[VR08] Chargement de la salle KO — la scène restera vide.");
+	}
+	piece.SetMeublesVisibles(EnvU64("NK_VR08_MEUBLES", 1) != 0);
+	for (uint32 e = 0; e < nkxr::NK_XR_EYE_COUNT; ++e) {
+		piece.ChargerMaillages(rEye[e], e);
+	}
+	logger.Infof("[VR08] Repère : origine au sol au coin (0, 0), +X à droite, +Z vers le fond ; écran sur le mur X = 0.");
 
 	while (running && window.IsOpen()) {
 		events.PollEvents();
@@ -636,8 +595,19 @@ int nkmain(const NkEntryState &state) {
 				sun.shadowStatic = false;
 				sctx.lights.PushBack(sun);
 
+				// Lumière d'appoint : sans elle, le mur de la porte et le mur droit
+				// restent noirs (aucune lumière ambiante dans le moteur).
+				// Pas d'ombre : simple remplissage.
+				NkLightDesc appoint;
+				appoint.type = NkLightType::NK_DIRECTIONAL;
+				appoint.direction = { 0.4f, -0.5f, 0.3f };
+				appoint.color = { 0.85f, 0.88f, 1.f };
+				appoint.intensity = 0.9f;
+				appoint.castShadow = false;
+				sctx.lights.PushBack(appoint);
+
 				r3d->BeginScene(sctx);
-				SubmitSceneVR08(r3d, r->GetMeshSystem(), animTime, selectState.current);
+				piece.Submit(r3d, r->GetMeshSystem(), e);
 
 				if (haveHand) {
 					NkDrawCall3D dc;
@@ -688,7 +658,7 @@ int nkmain(const NkEntryState &state) {
 								{ float32(W) * 0.5f, 0.f, float32(W) * 0.5f, float32(H) }, uvRect);
 					r2d->FillRect({ float32(W) * 0.5f - 1.f, 0.f, 2.f, float32(H) }, { 0.f, 0.f, 0.f, 1.f });
 				}
-				overlay->DrawText({ 12.f, 20.f }, "VR-08 — Salle de reunion (Jalon S1 : stereo STAGE)");
+				overlay->DrawText({ 12.f, 20.f }, "VR-08 — Salle de reunion (Jalon S2 : piece, metre, meubles)");
 				overlay->DrawText({ 12.f, 40.f }, "Souris = tete | ZQSD/WASD = deplacement | Echap = quitter");
 				overlay->EndOverlay();
 			}

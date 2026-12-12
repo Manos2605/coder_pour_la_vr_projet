@@ -1,0 +1,45 @@
+{
+  "_commentaire": "Chaque type renvoie à un maillage .glb posé au sol, centré, l'avant vers -Z. Dimensions mesurées (mètres). r, g, b : couleur de secours si l'import échoue.",
+  "modeles": [
+    {
+      "type": "chaise_rouge",
+      "fichier": "assets/models/Chaise_rouge.glb",
+      "largeur": 0.57,
+      "profondeur": 0.56,
+      "hauteur": 0.78,
+      "r": 0.72, "g": 0.10, "b": 0.12
+    },
+    {
+      "type": "chaise_bleu",
+      "fichier": "assets/models/Chaise_bleu.glb",
+      "largeur": 0.57,
+      "profondeur": 0.56,
+      "hauteur": 0.78,
+      "r": 0.08, "g": 0.22, "b": 0.78
+    },
+    {
+      "type": "chaise_jaune",
+      "fichier": "assets/models/Chaise_jaune.glb",
+      "largeur": 0.57,
+      "profondeur": 0.56,
+      "hauteur": 0.78,
+      "r": 0.92, "g": 0.85, "b": 0.10
+    },
+    {
+      "type": "chaise_vert",
+      "fichier": "assets/models/Chaise_vert_citron.glb",
+      "largeur": 0.57,
+      "profondeur": 0.56,
+      "hauteur": 0.78,
+      "r": 0.55, "g": 0.85, "b": 0.15
+    },
+    {
+      "type": "table_bois",
+      "fichier": "assets/models/Table_bois.glb",
+      "largeur": 1.42,
+      "profondeur": 0.58,
+      "hauteur": 0.78,
+      "r": 0.45, "g": 0.33, "b": 0.20
+    }
+  ]
+}

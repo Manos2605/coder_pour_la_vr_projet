@@ -1,0 +1,26 @@
+{
+  "_commentaire": "Disposition de la fiche 2.1 : U continu de cinq tables et douze chaises, ouvert vers l'écran du mur X = 0. Les rangées latérales entrent de 15 cm sur les extrémités de la table de fond et leurs bords avant sont à la même cote qu'elle. Les chaises sont à l'extérieur. Angle en degrés autour de +Y ; l'avant d'un meuble regarde -Z à l'angle 0.",
+  "nom": "U continu, 5 tables et 12 chaises",
+  "meubles": [
+    { "type": "table_bois",   "x": 1.81, "z": 2.45, "angle": 0 },
+    { "type": "table_bois",   "x": 3.23, "z": 2.45, "angle": 0 },
+    { "type": "table_bois",   "x": 1.81, "z": 4.15, "angle": 0 },
+    { "type": "table_bois",   "x": 3.23, "z": 4.15, "angle": 0 },
+    { "type": "table_bois",   "x": 3.65, "z": 3.30, "angle": 90 },
+
+    { "type": "chaise_rouge", "x": 1.39, "z": 1.86, "angle": 180 },
+    { "type": "chaise_bleu",  "x": 1.96, "z": 1.86, "angle": 180 },
+    { "type": "chaise_jaune", "x": 2.53, "z": 1.86, "angle": 180 },
+    { "type": "chaise_vert",  "x": 3.10, "z": 1.86, "angle": 180 },
+    { "type": "chaise_rouge", "x": 3.67, "z": 1.86, "angle": 180 },
+
+    { "type": "chaise_bleu",  "x": 1.39, "z": 4.74, "angle": 0 },
+    { "type": "chaise_jaune", "x": 1.96, "z": 4.74, "angle": 0 },
+    { "type": "chaise_vert",  "x": 2.53, "z": 4.74, "angle": 0 },
+    { "type": "chaise_rouge", "x": 3.10, "z": 4.74, "angle": 0 },
+    { "type": "chaise_bleu",  "x": 3.67, "z": 4.74, "angle": 0 },
+
+    { "type": "chaise_jaune", "x": 4.24, "z": 3.00, "angle": 90 },
+    { "type": "chaise_vert",  "x": 4.24, "z": 3.60, "angle": 90 }
+  ]
+}

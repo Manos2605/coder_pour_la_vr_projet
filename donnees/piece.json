@@ -1,19 +1,30 @@
 {
-  "_commentaire": "Gabarit uniquement : remplacer les valeurs null après relevé réel. Adapter le schéma à NKSerialization.",
-  "longueur": null,
-  "largeur": null,
-  "hauteur": null,
-  "epaisseur_mur": null,
+  "_commentaire": "Cotes de la salle E103 en mètres, relevées le 2 décembre 2026. Voir docs/PIECE.md. Repère : origine au sol au coin (X = 0, Z = 0), +X vers la droite, +Y vers le haut, +Z vers le fond de la salle.",
+  "salle": {
+    "longueur": 8.76,
+    "largeur": 6.92,
+    "hauteur": 3.50,
+    "epaisseur_mur": 0.10
+  },
   "porte": {
-    "largeur": null,
-    "hauteur": null,
-    "position_x": null,
-    "position_z": null
+    "_mur": "mur Z = largeur (mur du fond, 8,76 m), position = centre sur X",
+    "position": 1.10,
+    "largeur": 0.939,
+    "hauteur": 2.15,
+    "appui": 0.0
+  },
+  "fenetre": {
+    "_mur": "mur Z = 0 (mur avant, 8,76 m), position = centre sur X ; elle fait face a la porte",
+    "position": 4.38,
+    "largeur": 7.11,
+    "hauteur": 2.90,
+    "appui": 0.60
   },
   "ecran": {
-    "largeur": null,
-    "hauteur": null,
-    "position_x": null,
-    "position_z": null
+    "_mur": "mur X = 0 (mur court de 6,92 m, le plus proche de la porte), position = centre sur Z ; il regarde vers +X",
+    "position": 3.46,
+    "largeur": 2.15,
+    "hauteur": 0.90,
+    "appui": 0.90
   }
 }
