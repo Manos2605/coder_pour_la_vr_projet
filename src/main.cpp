@@ -1,4 +1,4 @@
-// VR08 — La salle de réunion d'une association (Jalon S1)
+// VR08 : La salle de réunion d'une association (Jalon S1)
 //
 // Architecture de rendu reprise de NKXRDemo (Nkentseu, Rihen) :
 //   - Session NKXR dans l'espace STAGE (casque OpenXR ou simulateur stéréo) ;
@@ -40,8 +40,9 @@
 #include <cstdio>
 #include <cstring>
 
-// module src/piece/ de la salle de réunion VR08
+// modules src/piece/ (Maxence) et src/interaction/ (Dimitry)
 #include "piece/Piece.h"
+#include "interaction/Interaction.h"
 
 #ifdef DrawText
 #undef DrawText
@@ -239,11 +240,11 @@ int nkmain(const NkEntryState &state) {
 				xrBound = xrSession->BindVulkan(binding);
 			}
 			if (!xrBound) {
-				logger.Warn("[VR08] Liaison Vulkan/OpenXR échouée — repli sur le SIMULATEUR.");
+				logger.Warn("[VR08] Liaison Vulkan/OpenXR échouée : repli sur le SIMULATEUR.");
 			}
 		}
 		else {
-			logger.Warn("[VR08] Runtime sans XR_KHR_vulkan_enable — repli sur le SIMULATEUR.");
+			logger.Warn("[VR08] Runtime sans XR_KHR_vulkan_enable : repli sur le SIMULATEUR.");
 		}
 		if (!xrBound) {
 			nkxr::NkXrSession::Destroy(xrSession);
@@ -251,7 +252,7 @@ int nkmain(const NkEntryState &state) {
 	}
 #else
 	if (xrSession != nullptr && wantOpenXR) {
-		logger.Warn("[VR08] Kit compilé sans NK_RHI_VK_ENABLED — repli sur le SIMULATEUR.");
+		logger.Warn("[VR08] Kit compilé sans NK_RHI_VK_ENABLED : repli sur le SIMULATEUR.");
 		nkxr::NkXrSession::Destroy(xrSession);
 	}
 #endif
@@ -323,7 +324,7 @@ int nkmain(const NkEntryState &state) {
 			logger.Warn("[VR08] Swapchains casque KO.");
 		}
 	}
-	logger.Infof("[VR08] Système : %s (%s) — rendu %ux%u par œil.\n",
+	logger.Infof("[VR08] Système : %s (%s) : rendu %ux%u par œil.\n",
 				 xrInfo.systemName, xrBound ? "SESSION CASQUE RÉELLE" : "simulateur", eyeW, eyeH);
 
 	NkOffscreenTarget *eyeTargets[nkxr::NK_XR_EYE_COUNT] = { nullptr, nullptr };
@@ -384,16 +385,9 @@ int nkmain(const NkEntryState &state) {
 		eyeSwapchains[e]->SetImageNative(0, uint64(rMain->GetTextures()->GetRHIHandle(eyeTargets[e]->GetColorResult()).id));
 	}
 
-	// 4) Actions XR 
+	// 4) Actions XR : déclarées dans src/interaction/
 	nkxr::NkXrActionSet actions;
-	const nkxr::NkXrActionHandle actSelect = actions.CreateAction(
-		{ "selectionner", nkxr::NkXrActionType::NK_XR_ACTION_BOOL, nkxr::NkXrActionUsage::NK_XR_USAGE_SELECT });
-	const nkxr::NkXrActionHandle actAim = actions.CreateAction(
-		{ "viser", nkxr::NkXrActionType::NK_XR_ACTION_POSE, nkxr::NkXrActionUsage::NK_XR_USAGE_AIM_POSE });
-	const nkxr::NkXrActionHandle actMove = actions.CreateAction(
-		{ "deplacer", nkxr::NkXrActionType::NK_XR_ACTION_VEC2, nkxr::NkXrActionUsage::NK_XR_USAGE_MOVE });
-	const nkxr::NkXrActionHandle actHaptic = actions.CreateAction(
-		{ "vibrer", nkxr::NkXrActionType::NK_XR_ACTION_HAPTIC, nkxr::NkXrActionUsage::NK_XR_USAGE_HAPTIC });
+	const vr08::ActionsInteraction act = vr08::DeclarerActions(actions);
 	xrSession->AttachActionSet(actions);
 
 	// 5) Événements fenêtre 
@@ -437,11 +431,15 @@ int nkmain(const NkEntryState &state) {
 	NkChrono locoChrono;
 	CompteurCadence300 cadence;
 
-	// Fiche 1.4 et 2.1 : la salle et les meubles.
+	// saisie des meubles et téléportation.
+	vr08::Interaction interaction;
+	interaction.SetActions(act);
+
+	// la salle et les meubles.
 	vr08::Piece piece;
 	if (!piece.Charger("donnees/piece.json", "donnees/meubles/catalogue.json",
 					   "donnees/dispositions/essai.json")) {
-		logger.Error("[VR08] Chargement de la salle KO — la scène restera vide.");
+		logger.Error("[VR08] Chargement de la salle KO : la scène restera vide.");
 	}
 	piece.SetMeublesVisibles(EnvU64("NK_VR08_MEUBLES", 1) != 0);
 	for (uint32 e = 0; e < nkxr::NK_XR_EYE_COUNT; ++e) {
@@ -516,9 +514,9 @@ int nkmain(const NkEntryState &state) {
 
 		xrSession->SyncActions();
 		nkxr::NkXrActionStateBool selectState;
-		xrSession->GetActionStateBool(actSelect, selectState);
+		xrSession->GetActionStateBool(act.select, selectState);
 		if (selectState.changed && selectState.current) {
-			xrSession->ApplyHaptic(actHaptic, 0.7f, 0.06f);
+			xrSession->ApplyHaptic(act.haptic, 0.7f, 0.06f);
 		}
 
 		nkxr::NkXrView views[nkxr::NK_XR_EYE_COUNT];
@@ -544,26 +542,19 @@ int nkmain(const NkEntryState &state) {
 			}
 		}
 
-		// Locomotion stick / flèches au sol
 		float32 locoDt = float32(locoChrono.Reset().seconds);
 		if (locoDt < 0.f || locoDt > 0.25f) {
 			locoDt = 1.f / 36.f;
 		}
-		nkxr::NkXrActionStateVec2 moveState;
-		if (xrSession->GetActionStateVec2(actMove, moveState) && moveState.active && haveViews) {
-			NkVec3f flatForward = nkxr::NkXrForward(views[0].orientation);
-			flatForward.y = 0.f;
-			const float32 forwardLen = flatForward.Len();
-			if (forwardLen > 1e-4f) {
-				flatForward = flatForward * (1.f / forwardLen);
-				const NkVec3f flatRight(-flatForward.z, 0.f, flatForward.x);
-				worldOffset = worldOffset +
-							  (flatForward * moveState.current.y + flatRight * moveState.current.x) * (2.5f * locoDt);
-			}
+
+		// visée, saisie des meubles, téléportation.
+		if (haveViews) {
+			interaction.MettreAJour(piece, xrSession, stageSpace,
+									frameState.predictedDisplayTime, views[0], worldOffset, locoDt);
 		}
 
 		nkxr::NkXrPose aimPose;
-		const bool haveHand = xrSession->LocateActionPose(actAim, stageSpace, frameState.predictedDisplayTime, aimPose);
+		const bool haveHand = xrSession->LocateActionPose(act.aim, stageSpace, frameState.predictedDisplayTime, aimPose);
 
 		const float32 animTime = float32(frameIdx) / 72.f;
 
@@ -608,6 +599,7 @@ int nkmain(const NkEntryState &state) {
 
 				r3d->BeginScene(sctx);
 				piece.Submit(r3d, r->GetMeshSystem(), e);
+				interaction.SoumettreIndicateurs(r3d, r->GetMeshSystem(), worldOffset);
 
 				if (haveHand) {
 					NkDrawCall3D dc;
@@ -658,8 +650,8 @@ int nkmain(const NkEntryState &state) {
 								{ float32(W) * 0.5f, 0.f, float32(W) * 0.5f, float32(H) }, uvRect);
 					r2d->FillRect({ float32(W) * 0.5f - 1.f, 0.f, 2.f, float32(H) }, { 0.f, 0.f, 0.f, 1.f });
 				}
-				overlay->DrawText({ 12.f, 20.f }, "VR-08 — Salle de reunion (Jalon S2 : piece, metre, meubles)");
-				overlay->DrawText({ 12.f, 40.f }, "Souris = tete | ZQSD/WASD = deplacement | Echap = quitter");
+				overlay->DrawText({ 12.f, 20.f }, "VR-08 : Salle de reunion (Jalon S2 : saisie des meubles, teleportation)");
+				overlay->DrawText({ 12.f, 40.f }, "Clic droit = saisir/poser | IJKL = tourner | Fleche haut = teleportation | Echap = quitter");
 				overlay->EndOverlay();
 			}
 

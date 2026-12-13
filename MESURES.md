@@ -44,3 +44,4 @@ en photo : le mètre a été retiré de la scène à la demande de Maxence le
 - Observation : 17 meubles visibles. Les couleurs viennent d'un `tint` par type ; les matériaux glTF importés ne sont pas encore reliés au rendu (voir DECISIONS.md).
 
 ### S2: Dimitry 23P002
+- Aucune mesure.

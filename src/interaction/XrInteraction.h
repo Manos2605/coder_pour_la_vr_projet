@@ -13,14 +13,14 @@ namespace vr08 {
         nkentseu::float32 ipdMeters = 0.063f;
     };
 
-    // Fiche 1.3 : Construit une caméra 3D à partir d'une vue XR (projection décentrée)
+    // Construit une caméra 3D à partir d'une vue XR (projection décentrée)
     nkentseu::renderer::NkCamera3D CameraFromXrView(
         const nkentseu::xr::NkXrView &view,
         const nkentseu::math::NkVec3f &viewerOffset,
         nkentseu::float32 nearPlane,
         nkentseu::float32 farPlane);
 
-    // Fiche 1.5 : Compteur de temps d'image et métriques CPU/GPU sur 300 images
+    // Compteur de temps d'image et métriques CPU/GPU sur 300 images
     class CompteurCadence {
     public:
         void DebutImage();

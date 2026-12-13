@@ -3,7 +3,7 @@
 | Module / livrable | Responsable | Contenu |
 |---|---|---|
 | `src/piece/` | Maxence | Pièce aux cotes, mètre virtuel, meubles, dispositions et visées |
-| `src/interface/` — panneau | Maxence | Consignes, nombre de places, places qui voient, choix de disposition |
+| `src/interface/` : panneau | Maxence | Consignes, nombre de places, places qui voient, choix de disposition |
 | `src/interaction/` | Dimitry | Session NKXR, tête et deux yeux, IPD, saisie/pose des meubles, déplacement, assise |
 | `src/interface/` son | Dimitry | Son placé dans la pièce avec NKAudio |
 | Mesures de cadence | Dimitry | Temps d'image, stéréo, prédiction, backends et validation |

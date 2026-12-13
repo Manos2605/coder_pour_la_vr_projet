@@ -93,3 +93,25 @@ passe d'ombre). La mesure de cadence S1 a été faite avec cette lumière.
 Sa direction a été retournée le 2026-12-12 : la porte est passée sur le mur du
 fond et ce mur restait noir. Le nombre de lumières et d'ombres ne change pas,
 donc la mesure reste valable.
+
+## S2: Saisie des meubles et téléportation
+
+### Problème
+Déplacer les meubles et le visiteur sans que les objets passent à travers
+les murs ou les uns dans les autres, tout en restant lisible au casque.
+
+### Choix
+- Saisie par rayon (`NkRayOBB3D`) et pose par intersection rayon/sol, avec
+  refus si le meuble sort de la salle ou chevauche un autre (`NkOBB2DvsOBB2D`).
+- Rotation par pas de 15° au stick droit, refusée si elle provoque un
+  chevauchement.
+- Déplacement du visiteur par téléportation : le stick gauche poussé vers
+  l'avant affiche un disque au sol (vert si la cible est libre, rouge sinon) ;
+  au relâchement, `viewerOffset` est décalé pour que la tête arrive au-dessus
+  du disque. La marche continue au stick est abandonnée.
+
+### Justification
+La marche continue au stick donne le mal des transports ; la téléportation
+est plus confortable, ce qui compte autant que la vitesse dans cette salle.
+Le décalage de monde (`viewerOffset`) conserve la pose de tracking comme
+vérité, et la collision côté meubles empêche les meubles de se traverser.

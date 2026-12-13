@@ -1,5 +1,6 @@
 #include "Piece.h"
 
+#include "NKCollision/NkColSAT.h"
 #include "NKFileSystem/NkFile.h"
 #include "NKLogger/NkLog.h"
 #include "NKMath/NkAngle.h"
@@ -215,6 +216,83 @@ namespace vr08 {
 		return -1;
 	}
 
+	const ModeleMeuble *Piece::ModeleDe(const NkString &type) const {
+		const int index = IndexModele(type);
+		if (index < 0) {
+			return nullptr;
+		}
+		return &mModeles[uint32(index)];
+	}
+
+	bool Piece::PositionLibre(uint32 index, float32 x, float32 z, float32 angle) const {
+		if (index >= uint32(mDispo.meubles.Size())) {
+			return false;
+		}
+		const Meuble &meuble = mDispo.meubles[index];
+		const ModeleMeuble *modele = ModeleDe(meuble.type);
+		if (modele == nullptr) {
+			return false;
+		}
+
+		// Boîte alignée qui contient le meuble tourné : refus si elle sort de la
+		// salle. Les murs ferment la salle sur les quatre côtés.
+		const float32 rad = angle * NK_PI_F / 180.f;
+		const float32 c = NkAbs(NkCos(rad));
+		const float32 s = NkAbs(NkSin(rad));
+		const float32 demiX = c * modele->largeur * 0.5f + s * modele->profondeur * 0.5f;
+		const float32 demiZ = s * modele->largeur * 0.5f + c * modele->profondeur * 0.5f;
+		if (x - demiX < 0.f || x + demiX > mDimensions.longueur ||
+			z - demiZ < 0.f || z + demiZ > mDimensions.largeur) {
+			return false;
+		}
+
+		// Chevauchement avec un autre meuble, vu de dessus (SAT OBB 2D).
+		for (uint32 i = 0; i < uint32(mDispo.meubles.Size()); ++i) {
+			if (i == index) {
+				continue;
+			}
+			const Meuble &autre = mDispo.meubles[i];
+			const ModeleMeuble *modeleAutre = ModeleDe(autre.type);
+			if (modeleAutre == nullptr) {
+				continue;
+			}
+			collision::NkManifold2D contact;
+			const bool touche = NkOBB2DvsOBB2D(
+				NkVec2f{ x, z },
+				NkVec2f{ modele->largeur * 0.5f, modele->profondeur * 0.5f }, rad,
+				NkVec2f{ autre.x, autre.z },
+				NkVec2f{ modeleAutre->largeur * 0.5f, modeleAutre->profondeur * 0.5f },
+				autre.angle * NK_PI_F / 180.f, contact);
+			// Tolérance de 2 cm : les meubles du U se touchent bord à bord.
+			if (touche && contact.points[0].depth > 0.02f) {
+				return false;
+			}
+		}
+		return true;
+	}
+
+	bool Piece::PointLibre(float32 x, float32 z, float32 rayon) const {
+		if (x - rayon < 0.f || x + rayon > mDimensions.longueur ||
+			z - rayon < 0.f || z + rayon > mDimensions.largeur) {
+			return false;
+		}
+		for (uint32 i = 0; i < uint32(mDispo.meubles.Size()); ++i) {
+			const Meuble &meuble = mDispo.meubles[i];
+			const ModeleMeuble *modele = ModeleDe(meuble.type);
+			if (modele == nullptr) {
+				continue;
+			}
+			collision::NkManifold2D contact;
+			if (NkOBB2DvsCircle(NkVec2f{ meuble.x, meuble.z },
+								NkVec2f{ modele->largeur * 0.5f, modele->profondeur * 0.5f },
+								meuble.angle * NK_PI_F / 180.f,
+								NkVec2f{ x, z }, rayon, contact)) {
+				return false;
+			}
+		}
+		return true;
+	}
+
 	bool Piece::DeplacerMeuble(uint32 index, float32 x, float32 z, float32 angle) {
 		if (index >= nkentseu::uint32(mDispo.meubles.Size())) {
 			return false;
@@ -338,6 +416,16 @@ namespace vr08 {
 			const NkMat4f pose = NkMat4f::Translate({ meuble.x, 0.f, meuble.z }) *
 								 NkMat4f::RotationY(NkAngle::FromDeg(meuble.angle));
 
+			// Surbrillance de l'interaction : jaune pour la cible du rayon,
+			// orange pour le meuble tenu.
+			NkVec3f teinte{ modele.r, modele.g, modele.b };
+			if (mMeubleSaisi == int(i)) {
+				teinte = { 1.f, 0.55f, 0.10f };
+			}
+			else if (mMeubleVise == int(i)) {
+				teinte = { 1.f, 0.90f, 0.15f };
+			}
+
 			const float32 demi = NkSqrt(modele.largeur * modele.largeur +
 										modele.profondeur * modele.profondeur) * 0.5f;
 			const NkAABB boite = Boite({ meuble.x, modele.hauteur * 0.5f, meuble.z },
@@ -352,7 +440,7 @@ namespace vr08 {
 				dc.mesh = prepare->mesh;
 				dc.transform = pose;
 				dc.aabb = boite;
-				dc.tint = { modele.r, modele.g, modele.b };
+				dc.tint = teinte;
 				dc.metallic = 0.f;
 				dc.roughness = 0.55f;
 				r3d->Submit(dc);
@@ -361,7 +449,7 @@ namespace vr08 {
 				SoumettreBoite(r3d, meshes,
 							   NkVec3f(meuble.x, modele.hauteur * 0.5f, meuble.z),
 							   Taille(modele.largeur, modele.hauteur, modele.profondeur),
-							   NkVec3f{ modele.r, modele.g, modele.b }, 0.6f, true);
+							   teinte, 0.6f, true);
 			}
 		}
 	}

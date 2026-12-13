@@ -32,8 +32,8 @@ Cotes réelles et cotes utilisées dans la scène (source : `donnees/piece.json`
 | Longueur (X) | 8,76 m | 8,76 m | 0 | mesurée |
 | Largeur (Z) | 6,92 m | 6,92 m | 0 | mesurée |
 | Hauteur sous plafond | 3,50 m | 3,50 m | 0 | mesurée |
-| Diagonale 1 | non relevée | — | — | à relever |
-| Diagonale 2 | non relevée | — | — | à relever |
+| Diagonale 1 | non relevée | : | : | à relever |
+| Diagonale 2 | non relevée | : | : | à relever |
 | Porte : largeur | 0,939 m | 0,939 m | 0 | mesurée |
 | Porte : hauteur | 2,15 m | 2,15 m | 0 | mesurée |
 | Fenêtre : longueur | 7,11 m | 7,11 m | 0 | mesurée |
@@ -74,19 +74,18 @@ La disposition de référence est en U, avec les chaises tournées vers l'espace
 central et le tableau.
 
 Pour le jalon 2, `donnees/dispositions/essai.json` contient la disposition d'essai
-utilisée par la fiche 2.1 : un U de cinq tables et douze chaises, ouvert vers
+utilisée: un U de cinq tables et douze chaises, ouvert vers
 l'écran. Deux tables par côté, collées bout à bout, et une table de fond. Les deux
 rangées latérales entrent de 15 cm sur les extrémités de la table de fond et
 leurs bords avant sont à la même cote qu'elle : le U est continu, sans jeu ni jour
 aux jonctions. Les chaises sont à l'extérieur, aucune à l'intérieur.
 Les tables occupent `X = 1,10 à 3,94 m` et `Z = 2,16 à 4,44 m` ; avec les chaises,
-le U occupe `X = 1,10 à 4,52 m` et `Z = 1,58 à 5,02 m`. Les trois dispositions de trente chaises arrivent avec la
-fiche 3.2.
+le U occupe `X = 1,10 à 4,52 m` et `Z = 1,58 à 5,02 m`.
 
 ## 6. Personne servie
 
-Personne servie : **à désigner** — un membre du bureau d'une association, qui
-acceptera l'essai de la fiche 6.2. Son nom et la phrase d'usage seront ajoutés ici
+Personne servie : **à désigner** : un membre du bureau d'une association, qui
+acceptera l'essai. Son nom et la phrase d'usage seront ajoutés ici
 avant l'essai.
 
 Usage prévu en une phrase : essayer à l'échelle 1 des dispositions de chaises et
@@ -96,18 +95,18 @@ vérifier combien de places voient l'écran.
 
 Photos réduites (moins de 300 Ko chacune), les originaux iront dans la release :
 
-- `photos/PXL_20261202_173132071.jpg` — mur et fenêtres ;
-- `photos/PXL_20261202_173147196.jpg` — porte et tableau ;
-- `photos/PXL_20261202_173217413.jpg` — fenêtres et disposition en U ;
-- `photos/PXL_20261202_173227137.jpg` — porte, fenêtres et chaises.
+- `photos/PXL_20261202_173132071.jpg` : mur et fenêtres ;
+- `photos/PXL_20261202_173147196.jpg` : porte et tableau ;
+- `photos/PXL_20261202_173217413.jpg` : fenêtres et disposition en U ;
+- `photos/PXL_20261202_173227137.jpg` : porte, fenêtres et chaises.
 
 Captures de la scène (œil gauche et œil droit), prises au centre de la salle :
 
-- `photos/j2_vue_ecran_L.png` / `_R.png` — vue vers l'écran, sur le mur court gauche ;
-- `photos/j2_fenetre_L.png` / `_R.png` — mur avant et fenêtre, face à la porte ;
-- `photos/j2_porte_L.png` / `_R.png` — porte sur le mur du fond ;
-- `photos/j2_u_test_L.png` / `_R.png` — le U de cinq tables et douze chaises ;
-- `photos/j2_u_coin_L.png` / `_R.png` — une jonction du U, vue de près.
+- `photos/j2_vue_ecran_L.png` / `_R.png` : vue vers l'écran, sur le mur court gauche ;
+- `photos/j2_fenetre_L.png` / `_R.png` : mur avant et fenêtre, face à la porte ;
+- `photos/j2_porte_L.png` / `_R.png` : porte sur le mur du fond ;
+- `photos/j2_u_test_L.png` / `_R.png` : le U de cinq tables et douze chaises ;
+- `photos/j2_u_coin_L.png` / `_R.png` : une jonction du U, vue de près.
 
 ## 8. État du relevé
 

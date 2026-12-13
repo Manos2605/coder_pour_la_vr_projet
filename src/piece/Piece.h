@@ -1,6 +1,6 @@
 #pragma once
 
-// Module src/piece/ — Maxence (VR-08)
+// Module src/piece/ : Maxence (VR-08)
 // La pièce aux cotes, les meubles chargés depuis des fichiers
 // et la disposition courante.
 //
@@ -82,7 +82,7 @@ namespace vr08 {
 		nkentseu::renderer::NkMeshHandle mesh;
 	};
 
-	// Fiche 1.4 et 2.1 : la salle et ses meubles.
+	// la salle et ses meubles.
 	class Piece {
 		public:
 			// Lit donnees/piece.json, le catalogue et la disposition (NKSerialization).
@@ -104,6 +104,26 @@ namespace vr08 {
 			// Fonction prévue pour 2.2 : l'interaction déplace un meuble par son index.
 			bool DeplacerMeuble(nkentseu::uint32 index, nkentseu::float32 x,
 								nkentseu::float32 z, nkentseu::float32 angle);
+
+			// Accès pour la saisie et la téléportation
+			// La liste des meubles et le catalogue restent la propriété de ce
+			// module : l'interaction les lit, elle ne les modifie pas.
+			nkentseu::uint32 NombreMeubles() const { return nkentseu::uint32(mDispo.meubles.Size()); }
+			const Meuble &MeubleAt(nkentseu::uint32 index) const { return mDispo.meubles[index]; }
+			const ModeleMeuble *ModeleDe(const nkentseu::NkString &type) const;
+
+			// Vrai si le meuble `index` peut prendre cette pose : entièrement dans
+			// la salle et sans chevauchement avec un autre meuble (vu de dessus).
+			bool PositionLibre(nkentseu::uint32 index, nkentseu::float32 x,
+							   nkentseu::float32 z, nkentseu::float32 angle) const;
+
+			// Vrai si un visiteur de rayon `rayon` tient debout à (x, z).
+			bool PointLibre(nkentseu::float32 x, nkentseu::float32 z,
+							nkentseu::float32 rayon) const;
+
+			// Surbrillance : -1 pour aucune. Visé = jaune, saisi = orange.
+			void SetMeubleVise(int index) { mMeubleVise = index; }
+			void SetMeubleSaisi(int index) { mMeubleSaisi = index; }
 
 			void SetMeublesVisibles(bool visible) { mMeublesVisibles = visible; }
 
@@ -128,6 +148,8 @@ namespace vr08 {
 			MaillagePrepare mFenetreMesh[2];
 
 			bool mMeublesVisibles = true;
+			int mMeubleVise = -1;
+			int mMeubleSaisi = -1;
 
 			int IndexModele(const nkentseu::NkString &type) const;
 	};
