@@ -45,3 +45,12 @@ en photo : le mètre a été retiré de la scène à la demande de Maxence le
 
 ### S2: Dimitry 23P002
 - Aucune mesure.
+
+## Jalon S3: Son placé et assise
+### S3: Dimitry 23P002
+- Aucune mesure valable. Le lancement du 2026-12-19 a donné 84,5 ms de temps
+  d'image moyen avec le son et 81,2 ms sans le son (fenêtre de 300 images,
+  Release, OpenGL), sur une machine dont le disque système est plein : le
+  chiffre n'est pas comparable aux 16,33 ms de S2 et n'est pas retenu.
+- Hauteur des yeux assis utilisée : 1,20 m, valeur provisoire (1,70 m moins
+  0,50 m). La mesure réelle par Maxence remplacera cette valeur.

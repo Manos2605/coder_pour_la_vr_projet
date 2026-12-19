@@ -40,9 +40,10 @@
 #include <cstdio>
 #include <cstring>
 
-// modules src/piece/ (Maxence) et src/interaction/ (Dimitry)
+// modules src/piece/ (Maxence) et src/interaction/, src/interface/ (Dimitry)
 #include "piece/Piece.h"
 #include "interaction/Interaction.h"
+#include "interface/Son.h"
 
 #ifdef DrawText
 #undef DrawText
@@ -447,6 +448,17 @@ int nkmain(const NkEntryState &state) {
 	}
 	logger.Infof("[VR08] Repère : origine au sol au coin (0, 0), +X à droite, +Z vers le fond ; écran sur le mur X = 0.");
 
+	// Fiche 3.3 : son placé devant l'écran (module src/interface/).
+	// La source est fixe, à hauteur de l'écran, à 10 cm du mur.
+	vr08::SonPiece son;
+	{
+		const auto &ecran = piece.Ecran();
+		const NkVec3f positionEcran(0.10f, ecran.appui + ecran.hauteur * 0.5f, ecran.position);
+		if (!son.Charger(positionEcran, "donnees/sons/ecran.wav")) {
+			logger.Warn("[VR08] Son placé indisponible : la scène continue sans son.");
+		}
+	}
+
 	while (running && window.IsOpen()) {
 		events.PollEvents();
 		if (!running) {
@@ -547,10 +559,15 @@ int nkmain(const NkEntryState &state) {
 			locoDt = 1.f / 36.f;
 		}
 
-		// visée, saisie des meubles, téléportation.
+		// visée, saisie des meubles, téléportation, assise.
 		if (haveViews) {
 			interaction.MettreAJour(piece, xrSession, stageSpace,
 									frameState.predictedDisplayTime, views[0], worldOffset, locoDt);
+
+			// Les oreilles suivent la tête (tracking plus viewerOffset).
+			son.MettreAJour(views[0].position + worldOffset,
+							nkxr::NkXrForward(views[0].orientation),
+							nkxr::NkXrUp(views[0].orientation));
 		}
 
 		nkxr::NkXrPose aimPose;
@@ -650,8 +667,8 @@ int nkmain(const NkEntryState &state) {
 								{ float32(W) * 0.5f, 0.f, float32(W) * 0.5f, float32(H) }, uvRect);
 					r2d->FillRect({ float32(W) * 0.5f - 1.f, 0.f, 2.f, float32(H) }, { 0.f, 0.f, 0.f, 1.f });
 				}
-				overlay->DrawText({ 12.f, 20.f }, "VR-08 : Salle de reunion (Jalon S2 : saisie des meubles, teleportation)");
-				overlay->DrawText({ 12.f, 40.f }, "Clic droit = saisir/poser | IJKL = tourner | Fleche haut = teleportation | Echap = quitter");
+				overlay->DrawText({ 12.f, 20.f }, "VR-08 : Salle de reunion (Jalon 3 : son place, s'asseoir)");
+				overlay->DrawText({ 12.f, 40.f }, "Clic droit = saisir/poser | IJKL = tourner | Fleche haut = teleportation | Clic gauche sur une chaise = s'asseoir | Tab = se lever");
 				overlay->EndOverlay();
 			}
 
@@ -720,6 +737,7 @@ int nkmain(const NkEntryState &state) {
 	}
 
 	// 7) Fermeture propre 
+	son.Arreter();
 	device->WaitIdle();
 	for (uint32 e = 0; e < nkxr::NK_XR_EYE_COUNT; ++e) {
 		if (eyeSwapchains[e] != nullptr) {

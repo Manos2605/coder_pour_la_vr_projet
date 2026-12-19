@@ -25,6 +25,12 @@ namespace vr08 {
         constexpr float32 kSeuilRelache = 0.25f;
         constexpr float32 kRayonVisiteur = 0.30f;
 
+        // Fiche 3.4 : hauteur des yeux d'une personne assise sur les chaises de
+        // la salle. Valeur provisoire (1,70 m debout moins 0,50 m) ; elle doit
+        // être remplacée par la mesure de la fiche 3.2 (Maxence, MESURES.md),
+        // sinon la vue assise contredit la couleur des chaises.
+        constexpr float32 kHauteurYeuxAssis = 1.20f;
+
         // Point où un rayon touche le sol (y = 0) : t = -origine.y / dir.y.
         bool ToucheSol(const NkVec3f &origine, const NkVec3f &direction, NkVec3f &point) {
             if (direction.y > -1e-4f) {
@@ -58,6 +64,9 @@ namespace vr08 {
         result.moveRight = actions.CreateAction(
             { "tourner", nkxr::NkXrActionType::NK_XR_ACTION_VEC2,
               nkxr::NkXrActionUsage::NK_XR_USAGE_MOVE_RIGHT });
+        result.menu = actions.CreateAction(
+            { "menu", nkxr::NkXrActionType::NK_XR_ACTION_BOOL,
+              nkxr::NkXrActionUsage::NK_XR_USAGE_MENU });
         result.haptic = actions.CreateAction(
             { "vibrer", nkxr::NkXrActionType::NK_XR_ACTION_HAPTIC,
               nkxr::NkXrActionUsage::NK_XR_USAGE_HAPTIC });
@@ -87,6 +96,30 @@ namespace vr08 {
         rayon.dir = direction;
         rayon.maxT = kPorteeRayon;
 
+        // Touche Menu (Tab dans le simulateur) : front montant.
+        nkxr::NkXrActionStateBool menu;
+        const bool haveMenu = session->GetActionStateBool(mActions.menu, menu) && menu.active;
+        const bool frontMenu = haveMenu && menu.changed && menu.current;
+
+        // Assis : on ne peut ni saisir un meuble ni se téléporter. La touche
+        // Menu relève le visiteur au-dessus de la chaise occupée.
+        if (mAssis) {
+            if (frontMenu && mChaise >= 0 && uint32(mChaise) < piece.NombreMeubles()) {
+                const Meuble &chaise = piece.MeubleAt(uint32(mChaise));
+                viewerOffset.x = chaise.x - vue.position.x;
+                viewerOffset.z = chaise.z - vue.position.z;
+                viewerOffset.y = 0.f;
+                logger.Infof("[VR08][Interaction] Relevé : tête debout en (%.2f, %.2f).\n",
+                             chaise.x, chaise.z);
+                mAssis = false;
+                mChaise = -1;
+            }
+            mIndexVise = -1;
+            piece.SetMeubleVise(-1);
+            piece.SetMeubleSaisi(-1);
+            return;
+        }
+
         // 2) Meuble visé : le plus proche le long du rayon (OBB 3D).
         mIndexVise = -1;
         if (haveHand && mIndexSaisi < 0) {
@@ -109,7 +142,32 @@ namespace vr08 {
             }
         }
 
-        // 3) Attraper : front montant de GRAB.
+        // 3) S'asseoir : viser une chaise puis appuyer sur « sélectionner ».
+        nkxr::NkXrActionStateBool select;
+        const bool haveSelect = session->GetActionStateBool(mActions.select, select) && select.active;
+        if (haveSelect && select.changed && select.current &&
+            mIndexSaisi < 0 && mIndexVise >= 0 &&
+            piece.MeubleAt(uint32(mIndexVise)).type.StartsWith("chaise")) {
+            const Meuble &chaise = piece.MeubleAt(uint32(mIndexVise));
+            // Le décalage vertical vaut hauteur assise moins hauteur actuelle
+            // de la tête : la pose de tracking reste la vérité, on déplace le
+            // monde sous elle.
+            viewerOffset.x = chaise.x - vue.position.x;
+            viewerOffset.z = chaise.z - vue.position.z;
+            viewerOffset.y = kHauteurYeuxAssis - vue.position.y;
+            mAssis = true;
+            mChaise = mIndexVise;
+            logger.Infof("[VR08][Interaction] Assis sur %s en (%.2f, %.2f), angle %.0f deg ; "
+                         "yeux à %.2f m (Tab pour se lever).\n",
+                         chaise.type.CStr(), chaise.x, chaise.z, chaise.angle,
+                         kHauteurYeuxAssis);
+            mIndexVise = -1;
+            piece.SetMeubleVise(-1);
+            piece.SetMeubleSaisi(-1);
+            return;
+        }
+
+        // 4) Attraper : front montant de GRAB.
         nkxr::NkXrActionStateBool grab;
         const bool haveGrab = session->GetActionStateBool(mActions.grab, grab) && grab.active;
         if (haveGrab && grab.changed && grab.current &&
@@ -128,7 +186,7 @@ namespace vr08 {
                          mIndexSaisi, piece.MeubleAt(uint32(mIndexSaisi)).type.CStr());
         }
 
-        // 4) Pendant la saisie : rotation au stick droit, puis position au sol.
+        // 5) Pendant la saisie : rotation au stick droit, puis position au sol.
         if (mIndexSaisi >= 0) {
             const uint32 index = uint32(mIndexSaisi);
             const Meuble &meuble = piece.MeubleAt(index);
@@ -167,7 +225,7 @@ namespace vr08 {
                 piece.DeplacerMeuble(index, x, z, angle);
             }
 
-            // 5) Relâcher GRAB pose le meuble (dernière place libre conservée).
+            // 6) Relâcher GRAB pose le meuble (dernière place libre conservée).
             if (!haveGrab || (grab.changed && !grab.current)) {
                 logger.Infof("[VR08][Interaction] Pose du meuble %d en (%.2f, %.2f) angle %.0f deg.\n",
                              mIndexSaisi, piece.MeubleAt(index).x, piece.MeubleAt(index).z,
@@ -179,7 +237,7 @@ namespace vr08 {
         piece.SetMeubleVise(mIndexVise);
         piece.SetMeubleSaisi(mIndexSaisi);
 
-        // 6) Téléportation : stick gauche poussé vers l'avant, relâché pour
+        // 7) Téléportation : stick gauche poussé vers l'avant, relâché pour
         //    déplacer le visiteur au-dessus du disque.
         nkxr::NkXrActionStateVec2 move;
         const bool haveMove = session->GetActionStateVec2(mActions.move, move) && move.active;

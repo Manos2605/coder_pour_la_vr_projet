@@ -32,10 +32,11 @@ namespace vr08 {
         nkentseu::xr::NkXrActionHandle aim = nkentseu::xr::NK_XR_ACTION_INVALID;       // pose de visée
         nkentseu::xr::NkXrActionHandle move = nkentseu::xr::NK_XR_ACTION_INVALID;      // stick gauche
         nkentseu::xr::NkXrActionHandle moveRight = nkentseu::xr::NK_XR_ACTION_INVALID; // stick droit
+        nkentseu::xr::NkXrActionHandle menu = nkentseu::xr::NK_XR_ACTION_INVALID;      // touche Menu (Tab)
         nkentseu::xr::NkXrActionHandle haptic = nkentseu::xr::NK_XR_ACTION_INVALID;    // vibration
     };
 
-    // déclare GRAB, AIM_POSE et MOVE_RIGHT (plus SELECT, MOVE et
+    // déclare GRAB, AIM_POSE et MOVE_RIGHT (plus SELECT, MOVE, MENU et
     // HAPTIC déjà nécessaires au reste de l'application).
     ActionsInteraction DeclarerActions(nkentseu::xr::NkXrActionSet &actions);
 
@@ -45,7 +46,9 @@ namespace vr08 {
             // Appelée chaque image, avant le rendu.
             //  - vise et met en surbrillance le meuble touché par le rayon ;
             //  - saisit / déplace / tourne / pose le meuble tenu ;
-            //  - arme et exécute la téléportation du visiteur.
+            //  - arme et exécute la téléportation du visiteur ;
+            //  - s'assied sur une chaise visée (sélectionner) et se relève
+            //    avec la touche Menu.
             void MettreAJour(Piece &piece,
                              nkentseu::xr::NkXrSession *session,
                              const nkentseu::xr::NkXrSpace &space,
@@ -62,6 +65,7 @@ namespace vr08 {
             int MeubleSaisi() const { return mIndexSaisi; }
             int MeubleVise() const { return mIndexVise; }
             bool TeleportArme() const { return mTeleportArme; }
+            bool Assis() const { return mAssis; }
 
             void SetActions(const ActionsInteraction &actions) { mActions = actions; }
 
@@ -79,6 +83,11 @@ namespace vr08 {
             bool mTeleportArme = false;
             bool mCibleValide = false;
             nkentseu::math::NkVec3f mCibleTeleport{ 0.f, 0.f, 0.f };
+
+            // Assise : la chaise occupée, et le décalage de monde qui place
+            // les yeux à la hauteur d'une personne assise.
+            bool mAssis = false;
+            int mChaise = -1;
     };
 
 } // namespace vr08

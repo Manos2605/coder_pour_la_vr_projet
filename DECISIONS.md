@@ -115,3 +115,53 @@ La marche continue au stick donne le mal des transports ; la téléportation
 est plus confortable, ce qui compte autant que la vitesse dans cette salle.
 Le décalage de monde (`viewerOffset`) conserve la pose de tracking comme
 vérité, et la collision côté meubles empêche les meubles de se traverser.
+
+## S3: Son placé devant l'écran
+
+### Problème
+Le son doit venir de l'écran, pas du casque entier. Il faut choisir le son,
+sa place et le mode de spatialisation.
+
+### Options envisagées
+- Son d'ambiance plat (sans 3D) : simple, mais rien ne dit d'où il vient.
+- Voix enregistrée par nous, jouée en boucle devant l'écran, avec HRTF
+  synthétique (`GenerateSyntheticHrtf`) : retenu.
+
+### Choix
+- `donnees/sons/ecran.wav`, boucle de 27 s, 44,1 kHz, stéréo.
+- Source fixe à 10 cm du mur de l'écran, à hauteur de l'écran :
+  `(0,10 ; 1,35 ; 3,46)` m, calculée depuis `Piece::Ecran()`.
+- `AudioLoader::Load`, puis `AudioEngine::Play` avec `looping`, `positional`
+  et `useHrtf`. Les oreilles suivent la tête à chaque image
+  (`SetListenerPosition`, `SetListenerOrientation`) avec `viewerOffset`.
+- Si le HRTF synthétique ou le moteur audio échoue, la scène continue sans
+  son : le son n'est pas une condition de marche.
+
+### Justification
+Une source ponctuelle devant l'écran donne l'illusion que la personne parle
+de l'écran, comme dans la vraie salle. Le HRTF synthétique ne demande aucun
+fichier et donne l'écart entre les oreilles quand on tourne la tête.
+
+## S3: Hauteur des yeux d'une personne assise
+
+### Problème
+En s'asseyant, la tête doit descendre à la hauteur des yeux d'une personne
+assise sur les chaises de la salle. Cette hauteur doit être la même que
+celle des visées, sinon la vue assise contredit la couleur
+des chaises.
+
+### Choix
+- `viewerOffset.y = kHauteurYeuxAssis - vue.position.y`, avec
+  `kHauteurYeuxAssis = 1,20 m` dans `src/interaction/Interaction.cpp`.
+- 1,20 m = 1,70 m debout moins 0,50 m, en attendant la mesure réelle.
+- La même touche que la visée sert à s'asseoir (clic gauche) ; la touche
+  Menu (Tab dans le simulateur) relève le visiteur au-dessus de la chaise.
+
+### Justification
+On ne déplace pas la pose de tracking : on décale le monde sous elle. Le
+résultat se vérifie sur la capture `docs/photos/j3_vue_ecran_L.png`, prise
+assis sur une chaise jaune.
+
+### À faire
+Remplacer 1,20 m par la moyenne mesurée et l'écrire dans
+`MESURES.md`.
