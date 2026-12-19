@@ -12,6 +12,10 @@
   d'une table** : relevé de Maxence et Dimitry le 2 décembre 2026
   (`docs/PIECE.md`).
 
+## Police du panneau
+- **`assets/fonts/DroidSans.ttf`** : Droid Sans (Apache License 2.0),
+  copiée depuis `Nkentseu/Resources/Fonts/`.
+
 ## Son
 - **`donnees/sons/ecran.wav`** : science teacher leacturing télécharger sur : https://pixabay.com/fr/users/freesound_community-46691455/.
 

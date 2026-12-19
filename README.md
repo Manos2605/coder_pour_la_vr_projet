@@ -3,7 +3,8 @@
 Application de réalité virtuelle en C++ bâtie sur les kits Nkentseu permettant à un membre du bureau d'une association de tester à l'échelle 1 des dispositions de 30 chaises et de vérifier la visibilité de l'écran dans le simulateur NKXR.
 
 État : jalons S1 à S3 (pièce aux cotes, meubles chargés depuis des fichiers,
-saisie et pose, téléportation, son placé devant l'écran, s'asseoir sur une chaise).
+saisie et pose, téléportation, son placé devant l'écran, s'asseoir sur une
+chaise, panneau dans la salle, visées des chaises vers l'écran).
 
 ## Versions des outils et kits
 - **Système de build** : Jenga `v2.10.3`
@@ -38,13 +39,17 @@ chemin relatif (`donnees/`, `assets/models/`).
 - Échap : quitter.
 
 Variables utiles : `NK_VR08_MEUBLES=0` masque les meubles (mesure de la pièce
-vide), `NK_XR_SIM_POSE="yaw,pitch,x,y,z"` fige la tête,
+vide), `NK_VR08_DISPO` choisit la disposition (`rangees`, `en_U`, `ilots`,
+`essai`, ou un chemin `.json`), `NK_XR_SIM_POSE="yaw,pitch,x,y,z"` fige la tête,
 `NK_XR_SHOT=90 NK_XR_SHOT_PREFIX=docs/photos/vue` écrit une image par œil.
 
 ## Données
 - `donnees/piece.json` : cotes de la salle et des ouvertures (mètres).
 - `donnees/meubles/catalogue.json` : type, fichier `.glb`, dimensions, couleur.
 - `donnees/dispositions/essai.json` : U de cinq tables et douze chaises.
+- `donnees/dispositions/rangees.json`, `en_U.json`, `ilots.json` : trois
+  dispositions de 30 chaises pour les visées.
+- `assets/fonts/DroidSans.ttf` : police du panneau.
 - `donnees/sons/ecran.wav` : son placé devant l'écran (boucle de 27 s).
 
 ## Documentation

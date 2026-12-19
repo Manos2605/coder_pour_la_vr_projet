@@ -2,7 +2,7 @@
 
 // Module src/interface/ (son) : Dimitry (VR-08)
 //
-// Fiche 3.3 : le son est placé dans la pièce, devant l'écran, et spatialisé
+// le son est placé dans la pièce, devant l'écran, et spatialisé
 // avec NKAudio. Les oreilles du visiteur suivent la tête (pose de tracking
 // plus le décalage de monde `viewerOffset`).
 //

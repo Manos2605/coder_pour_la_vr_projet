@@ -44,6 +44,7 @@
 #include "piece/Piece.h"
 #include "interaction/Interaction.h"
 #include "interface/Son.h"
+#include "interface/Panneau.h"
 
 #ifdef DrawText
 #undef DrawText
@@ -437,18 +438,52 @@ int nkmain(const NkEntryState &state) {
 	interaction.SetActions(act);
 
 	// la salle et les meubles.
+	// NK_VR08_DISPO choisit la disposition : nom (rangees, en_U, ilots, essai)
+	// ou chemin complet (donnees/dispositions/rangees.json).
+	NkString cheminDisposition("donnees/dispositions/essai.json");
+	{
+		const char *dispoEnv = getenv("NK_VR08_DISPO");
+		if (dispoEnv != nullptr && *dispoEnv != '\0') {
+			if (strchr(dispoEnv, '/') != nullptr || strchr(dispoEnv, '\\') != nullptr ||
+				strstr(dispoEnv, ".json") != nullptr) {
+				cheminDisposition = dispoEnv;
+			}
+			else {
+				char buf[256];
+				snprintf(buf, sizeof(buf), "donnees/dispositions/%s.json", dispoEnv);
+				cheminDisposition = buf;
+			}
+		}
+	}
 	vr08::Piece piece;
 	if (!piece.Charger("donnees/piece.json", "donnees/meubles/catalogue.json",
-					   "donnees/dispositions/essai.json")) {
+					   cheminDisposition.CStr())) {
 		logger.Error("[VR08] Chargement de la salle KO : la scène restera vide.");
 	}
 	piece.SetMeublesVisibles(EnvU64("NK_VR08_MEUBLES", 1) != 0);
 	for (uint32 e = 0; e < nkxr::NK_XR_EYE_COUNT; ++e) {
 		piece.ChargerMaillages(rEye[e], e);
 	}
+	piece.MettreAJourVisibilite();
 	logger.Infof("[VR08] Repère : origine au sol au coin (0, 0), +X à droite, +Z vers le fond ; écran sur le mur X = 0.");
 
-	// Fiche 3.3 : son placé devant l'écran (module src/interface/).
+	// panneau lisible dans l'espace (module src/interface/).
+	// Le texte est pris sur rMain (For2D : sous-système texte actif) et les
+	// maillages extrudés sont créés dans le MeshSystem de chaque oeil.
+	vr08::Panneau panneau;
+	NkMeshSystem *meshesPanneau[2] = { rEye[0]->GetMeshSystem(), rEye[1]->GetMeshSystem() };
+	{
+		NkTextRenderer *texte = rMain->GetTextRenderer();
+		if (panneau.Init(texte, meshesPanneau)) {
+			panneau.MettreAJour(piece.Dispo().nom.CStr(), piece.Visi().places,
+								piece.Visi().placesQuiVoient);
+		}
+		else {
+			logger.Warn("[VR08] Panneau texte indisponible : la plaque reste posée sans texte.");
+		}
+	}
+
+	// son placé devant l'écran (module src/interface/).
 	// La source est fixe, à hauteur de l'écran, à 10 cm du mur.
 	vr08::SonPiece son;
 	{
@@ -570,6 +605,12 @@ int nkmain(const NkEntryState &state) {
 							nkxr::NkXrUp(views[0].orientation));
 		}
 
+		// Les visées sont recalculées seulement si un meuble a bougé ; le
+		// panneau n'est reconstruit que si un chiffre change.
+		piece.MettreAJourVisibilite();
+		panneau.MettreAJour(piece.Dispo().nom.CStr(), piece.Visi().places,
+							piece.Visi().placesQuiVoient);
+
 		nkxr::NkXrPose aimPose;
 		const bool haveHand = xrSession->LocateActionPose(act.aim, stageSpace, frameState.predictedDisplayTime, aimPose);
 
@@ -616,6 +657,7 @@ int nkmain(const NkEntryState &state) {
 
 				r3d->BeginScene(sctx);
 				piece.Submit(r3d, r->GetMeshSystem(), e);
+				panneau.Submit(r3d, r->GetMeshSystem(), e);
 				interaction.SoumettreIndicateurs(r3d, r->GetMeshSystem(), worldOffset);
 
 				if (haveHand) {
@@ -738,6 +780,7 @@ int nkmain(const NkEntryState &state) {
 
 	// 7) Fermeture propre 
 	son.Arreter();
+	panneau.Liberer(meshesPanneau);
 	device->WaitIdle();
 	for (uint32 e = 0; e < nkxr::NK_XR_EYE_COUNT; ++e) {
 		if (eyeSwapchains[e] != nullptr) {

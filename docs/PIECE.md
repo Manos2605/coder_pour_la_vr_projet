@@ -82,6 +82,19 @@ aux jonctions. Les chaises sont à l'extérieur, aucune à l'intérieur.
 Les tables occupent `X = 1,10 à 3,94 m` et `Z = 2,16 à 4,44 m` ; avec les chaises,
 le U occupe `X = 1,10 à 4,52 m` et `Z = 1,58 à 5,02 m`.
 
+Pour le jalon 3, trois dispositions de 30 chaises sont ajoutées :
+`rangees.json` (5 rangées de 6 chaises face à l'écran), `en_U.json` (U ouvert
+vers l'écran : 11 + 11 chaises sur les côtés, 8 au fond) et `ilots.json`
+(5 îlots de 6 chaises). Chaque chaise non-voyante est teintée en rouge vif ;
+le panneau du mur du fond donne le nombre de places qui voient l'écran.
+
+## 5 bis. Panneau dans la salle
+
+Plaque de 2,60 × 1,20 m sur le mur du fond (`Z = 6,92 m`), à droite de la porte,
+centre `(3,00 ; 1,55 ; 6,90)` m, tournée vers la salle. Elle porte le titre, le
+nom de la disposition, le nombre de places, les places qui voient l'écran et la
+consigne « Visez une chaise et serrez pour la deplacer ».
+
 ## 6. Personne servie
 
 Personne servie : **à désigner** : un membre du bureau d'une association, qui
@@ -107,6 +120,13 @@ Captures de la scène (œil gauche et œil droit), prises au centre de la salle 
 - `photos/j2_porte_L.png` / `_R.png` : porte sur le mur du fond ;
 - `photos/j2_u_test_L.png` / `_R.png` : le U de cinq tables et douze chaises ;
 - `photos/j2_u_coin_L.png` / `_R.png` : une jonction du U, vue de près.
+
+Captures du jalon 3 :
+
+- `photos/j3_panneau_L.png` / `_R.png` : le panneau vu à 5,7 m ;
+- `photos/j3_rangees_L.png` / `_R.png` : disposition `rangees`, chaises aveugles en rouge ;
+- `photos/j3_en_U_L.png` / `_R.png` : disposition `en_U` ;
+- `photos/j3_ilots_L.png` / `_R.png` : disposition `ilots`.
 
 ## 8. État du relevé
 

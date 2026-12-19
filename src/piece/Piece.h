@@ -77,6 +77,26 @@ namespace vr08 {
 		nkentseu::NkVector<Meuble> meubles;
 	};
 
+	// resultat des visees des chaises vers l'ecran.
+	// `voit[i]` vaut 1 si la chaise i voit l'ecran (au moins 3 des 5 points
+	// vises sont libres), 0 sinon ; les meubles qui ne sont pas des chaises
+	// valent 1. `places` compte les chaises, `placesQuiVoient` celles qui voient.
+	struct Visibilite {
+		nkentseu::NkVector<nkentseu::uint8> voit;
+		nkentseu::uint32 places = 0u;
+		nkentseu::uint32 placesQuiVoient = 0u;
+		nkentseu::float32 dureeMs = 0.f;
+	};
+
+	// Hauteur des yeux d'une personne assise sur les chaises de la salle.
+	// Valeur PROVISOIRE 1,20 m (1,70 m debout moins 0,50 m), commune a la vue
+	// assise et aux visees. A remplacer par la moyenne mesuree (MESURES.md).
+	constexpr nkentseu::float32 kVisHauteurYeux = 1.20f;
+	// Haut de la tete d'une personne assise (provisoire : yeux + 0,10 m).
+	constexpr nkentseu::float32 kVisHautTete = 1.30f;
+	// Demi-largeur et demi-profondeur de la tete (boite obstacle sur chaque chaise).
+	constexpr nkentseu::float32 kVisDemiTete = 0.10f;
+
 	// Un maillage importé une seule fois par type et par œil.
 	struct MaillagePrepare {
 		nkentseu::renderer::NkMeshHandle mesh;
@@ -133,6 +153,11 @@ namespace vr08 {
 			const Ouverture &Ecran() const { return mEcran; }
 			const Disposition &Dispo() const { return mDispo; }
 
+			// Visees des chaises vers l'ecran.
+			// Recalculees au chargement et apres chaque deplacement de meuble.
+			void MettreAJourVisibilite();
+			const Visibilite &Visi() const { return mVisibilite; }
+
 		private:
 			PieceDimensions mDimensions;
 			Ouverture mPorte;
@@ -151,7 +176,11 @@ namespace vr08 {
 			int mMeubleVise = -1;
 			int mMeubleSaisi = -1;
 
+			Visibilite mVisibilite;
+			bool mVisibiliteAJour = false;
+
 			int IndexModele(const nkentseu::NkString &type) const;
+			void RecalculerVisibilite();
 	};
 
 } // namespace vr08

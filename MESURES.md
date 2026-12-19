@@ -54,3 +54,30 @@ en photo : le mètre a été retiré de la scène à la demande de Maxence le
   chiffre n'est pas comparable aux 16,33 ms de S2 et n'est pas retenu.
 - Hauteur des yeux assis utilisée : 1,20 m, valeur provisoire (1,70 m moins
   0,50 m). La mesure réelle par Maxence remplacera cette valeur.
+
+### S3: Maxence 23P004
+- Date : 2026-12-19
+- Poste : AMD Ryzen 7 5700U / Radeon intégrée (le même que S2), Release,
+  backend `OpenGL` (`NK_GFX_BACKEND=opengl`), simulateur NKXR.
+- Dispositions et visées, chaque calcul lancé une fois au
+  chargement :
+
+| Disposition | Chaises | Places qui voient | Calcul des visées (ms) |
+|---|---|---|---|
+| `essai.json` (U, 5 tables + 12 chaises) | 12 | 12 / 12 | 0,64 à 0,87 |
+| `rangees.json` (5 rangées de 6) | 30 | 24 / 30 | 2,23 |
+| `en_U.json` (U ouvert vers l'écran) | 30 | 28 / 30 | 2,52 |
+| `ilots.json` (5 îlots de 6) | 30 | 23 / 30 | 2,97 |
+
+- Méthode : valeurs lues dans le journal `[VR08][Piece] Visibilite` avec
+  `NkChrono` autour du calcul, yeux à 1,20 m, boîte tête de 1,08 à 1,30 m,
+  règle 3 points sur 5, rayons contre les meubles et les têtes. Mesure
+  unique par disposition, non répétée.
+- Hauteur des yeux d'une personne assise : **pas encore mesurée**. 1,20 m
+  (yeux) et 1,30 m (haut de la tête) restent des valeurs provisoires dans
+  `src/piece/Piece.h` et `src/interaction/Interaction.cpp`. À mesurer sur
+  quelques personnes assises sur les chaises de la salle, puis remplacer.
+- Lisibilité du panneau : capture `docs/photos/j3_panneau_L.png`
+  prise à 5,7 m du panneau (`NK_XR_SIM_POSE="180,0,-1.38,1.7,-1.8"`,
+  `NK_XR_SHOT=120`). Titre et chiffres lisibles ; lignes secondaires petites
+  dans l'image 639 px par œil. Aucune mesure chiffrée de taille perçue.

@@ -25,9 +25,9 @@ namespace vr08 {
         constexpr float32 kSeuilRelache = 0.25f;
         constexpr float32 kRayonVisiteur = 0.30f;
 
-        // Fiche 3.4 : hauteur des yeux d'une personne assise sur les chaises de
+        // hauteur des yeux d'une personne assise sur les chaises de
         // la salle. Valeur provisoire (1,70 m debout moins 0,50 m) ; elle doit
-        // être remplacée par la mesure de la fiche 3.2 (Maxence, MESURES.md),
+        // être remplacée par la mesure de la (Maxence, MESURES.md),
         // sinon la vue assise contredit la couleur des chaises.
         constexpr float32 kHauteurYeuxAssis = 1.20f;
 

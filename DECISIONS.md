@@ -165,3 +165,79 @@ assis sur une chaise jaune.
 ### À faire
 Remplacer 1,20 m par la moyenne mesurée et l'écrire dans
 `MESURES.md`.
+
+## S3: Panneau lisible dans l'espace
+
+### Problème
+Dire à la personne servie quoi faire et l'état courant (nom de la
+disposition, nombre de places, places qui voient l'écran) sans écran 2D, et
+lisible depuis la salle.
+
+### Options envisagées
+- Texte 2D en surimpression (overlay) : lisible seulement par l'observateur du
+  simulateur, pas dans le casque ni dans la scène.
+- Plaque fine dans la salle, texte extrudé par `NkTextRenderer::ExtrudeText3D`
+  (police `assets/fonts/DroidSans.ttf`, 32 px) : retenu.
+
+### Choix
+- Plaque de 2,60 × 1,20 × 0,04 m sur le mur du fond (`Z = 6,92 m`), à droite
+  de la porte (centre porte `X = 1,10 m`), centre `(3,00 ; 1,55 ; 6,90)` m,
+  face vers `-Z` (vers le milieu de la salle).
+- 5 lignes : titre, nom de la disposition, nombre de places, places qui voient
+  l'écran, consigne « Visez une chaise et serrez pour la deplacer ».
+- Hauteur des lettres (hauteur d'em passée à l'extrusion) : titre 0,19 m
+  (capitales ~13 cm), nom de la disposition 0,12 m, chiffres 0,13 m,
+  consigne 0,12 m. La ligne la plus longue mesure 2,10 m sur 2,36 m utiles.
+  Profondeur d'extrusion 4 mm.
+- Un maillage de ligne n'est refait que si son texte change (nom de disposition
+  ou chiffre des visées).
+- Correction d'un défaut des kits du 2026-12-03 : `ExtrudeText3D` produit les
+  sommets des triangles mais laisse le tableau d'indices vide (le maillage ne
+  dessine rien). Le module relit les sommets (copie CPU du `NkMeshSystem`) et
+  recrée le maillage avec les indices séquentiels `0..N-1`.
+- Les contours de la police sont en Y vers le bas : le texte sortait inversé
+  haut-bas. Dans `ReconstruireLigne`, Y est miroité autour du centre de la
+  ligne, puis deux sommets de chaque triangle sont échangés pour garder le sens
+  des faces.
+
+### Justification
+Une plaque dans la salle se lit comme un panneau réel, net dans les deux yeux
+(texte vraiment posé dans l'espace). La taille retenue est un compromis : la
+ligne « Disposition : … » occupe déjà 2,10 m sur les 2,36 m utiles. Sur la
+capture `docs/photos/j3_panneau_L.png` prise à 5,7 m du panneau, le titre et les
+chiffres se lisent ; les lignes secondaires restent petites dans l'image 639 px
+par œil, elles seront plus nettes dans un casque.
+
+## S3: Règle « 3 points sur 5 » pour les visées
+
+### Problème
+Décider si une place voit l'écran, sans être ni trop sévère (une tête au bord de
+la vue) ni trop laxiste (la moitié de l'écran cachée).
+
+### Options envisagées
+- Le seul point centre : simple, mais une tête sur le centre déclare aveugle une
+  place dont les coins restent visibles.
+- Les 5 points tous libres : exige une vue parfaite, trop sévère.
+- Au moins 3 des 5 points libres : retenu.
+
+### Choix
+- Pour chaque chaise : un point œil à `(x, 1,20 ; z)` (hauteur provisoire,
+  voir MESURES.md) et 5 points sur l'écran : le centre et 4 points à 10 % des
+  coins.
+- Un rayon par couple œil-point (`NkRayOBB3D` pour chaque autre meuble, avec
+  `maxT = distance jusqu'à l'écran - 2 cm`).
+- En plus du meuble, une boîte « tête » de 0,20 × 0,22 × 0,20 m (de 1,08 à
+  1,30 m) est posée sur chaque autre chaise (`NkRayAABB3D`). On ignore sa
+  propre chaise.
+- Une chaise voit si au moins 3 des 5 points sont libres. Les autres sont
+  teintées en rouge vif (`0,95 ; 0,05 ; 0,05`) et leurs indices sont écrits au
+  journal.
+- Recalcul seulement au chargement et quand un meuble bouge
+  (`Piece::DeplacerMeuble` marque le résultat à refaire).
+
+### Justification
+La règle 3/5 tolère un coin bas ou une tête sur un point sans déclarer la
+place aveugle, tout en refusant une place dont le centre et un côté sont
+cachés. Limite connue : la chaise de couleur rouge (`chaise_rouge`, teinte
+`0,72 ; 0,10 ; 0,12`) est proche du rouge d'alerte ; le journal donne la liste
+exacte des places qui ne voient pas.

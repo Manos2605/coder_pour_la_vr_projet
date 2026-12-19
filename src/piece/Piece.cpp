@@ -1,10 +1,12 @@
 #include "Piece.h"
 
 #include "NKCollision/NkColSAT.h"
+#include "NKCollision/NkColTests.h"
 #include "NKFileSystem/NkFile.h"
 #include "NKLogger/NkLog.h"
 #include "NKMath/NkAngle.h"
 #include "NKMath/NkMat.h"
+#include "NKTime/NkTime.h"
 #include "NKRenderer/Mesh/NkMeshSystem.h"
 #include "NKRenderer/NkRenderer.h"
 #include "NKRenderer/Tools/Render3D/NkRender3D.h"
@@ -178,7 +180,149 @@ namespace vr08 {
 		logger.Infof("[VR08][Piece] Salle %.2f x %.2f x %.2f m | disposition \"%s\" : %u meuble(s) | %u modèle(s)\n",
 					 mDimensions.longueur, mDimensions.largeur, mDimensions.hauteur,
 					 mDispo.nom.CStr(), (unsigned)mDispo.meubles.Size(), (unsigned)mModeles.Size());
+		mVisibiliteAJour = false;
+		MettreAJourVisibilite();
 		return true;
+	}
+
+	void Piece::MettreAJourVisibilite() {
+		if (!mVisibiliteAJour) {
+			RecalculerVisibilite();
+			mVisibiliteAJour = true;
+		}
+	}
+
+	// pour chaque chaise, un point oeil a hauteur d'une personne
+	// assise et 5 points vises sur l'ecran (le centre et 4 points pres des
+	// coins). Un rayon par couple oeil-point est lance contre tous les autres
+	// meubles et contre une boite "tete" posee sur chaque autre chaise.
+	// Une chaise voit l'ecran si au moins 3 des 5 points sont libres.
+	void Piece::RecalculerVisibilite() {
+		NkChrono chrono;
+		(void)chrono.Reset();
+
+		mVisibilite.voit.Clear();
+		mVisibilite.places = 0u;
+		mVisibilite.placesQuiVoient = 0u;
+		mVisibilite.dureeMs = 0.f;
+
+		const uint32 nbMeubles = uint32(mDispo.meubles.Size());
+		if (mEcran.largeur <= 0.f || mEcran.hauteur <= 0.f) {
+			for (uint32 i = 0; i < nbMeubles; ++i) {
+				mVisibilite.voit.PushBack(1u);
+			}
+			return;
+		}
+
+		// 5 points de l'ecran : centre + 4 points a 10 % des coins.
+		// L'ecran est sur le mur X = 0 (surface a x = 0,05 m), centre sur Z.
+		const float32 xEcran = 0.05f;
+		const float32 zCentre = NkClamp(mEcran.position, 0.f, mDimensions.largeur);
+		const float32 demiL = NkClamp(mEcran.largeur * 0.5f, 0.f, mDimensions.largeur * 0.5f);
+		const float32 yBas = NkClamp(mEcran.appui, 0.f, mDimensions.hauteur);
+		const float32 yHaut = NkClamp(mEcran.appui + mEcran.hauteur, 0.f, mDimensions.hauteur);
+		const float32 zBas = zCentre - 0.8f * demiL;
+		const float32 zHaut = zCentre + 0.8f * demiL;
+		const float32 yCoinsBas = yBas + 0.1f * (yHaut - yBas);
+		const float32 yCoinsHaut = yBas + 0.9f * (yHaut - yBas);
+		const NkVec3f points[5] = {
+			{ xEcran, (yBas + yHaut) * 0.5f, zCentre },
+			{ xEcran, yCoinsBas, zBas },
+			{ xEcran, yCoinsHaut, zBas },
+			{ xEcran, yCoinsBas, zHaut },
+			{ xEcran, yCoinsHaut, zHaut },
+		};
+
+		// Boite "tete" d'une personne assise : de 1,20 - 0,12 = 1,08 m a 1,30 m.
+		const float32 yTeteBas = kVisHauteurYeux - 0.12f;
+		float32 yTeteHaut = kVisHautTete;
+		if (yTeteHaut < yTeteBas + 0.05f) {
+			yTeteHaut = yTeteBas + 0.05f;
+		}
+		const NkVec3f demiTete{ kVisDemiTete, (yTeteHaut - yTeteBas) * 0.5f, kVisDemiTete };
+
+		for (uint32 i = 0; i < nbMeubles; ++i) {
+			const Meuble &meuble = mDispo.meubles[i];
+			const ModeleMeuble *modele = ModeleDe(meuble.type);
+			if (modele == nullptr || !meuble.type.StartsWith("chaise")) {
+				mVisibilite.voit.PushBack(1u);
+				continue;
+			}
+
+			++mVisibilite.places;
+			const NkVec3f oeil{ meuble.x, kVisHauteurYeux, meuble.z };
+			uint32 libres = 0u;
+
+			for (uint32 p = 0; p < 5u; ++p) {
+				const NkVec3f vers = points[p] - oeil;
+				const float32 dist = NkSqrt(vers.Dot(vers));
+				if (dist < 1e-3f) {
+					++libres;
+					continue;
+				}
+				collision::NkRay3D rayon;
+				rayon.origin = oeil;
+				rayon.dir = vers * (1.f / dist);
+				// maxT = distance jusqu'a l'ecran, moins une petite marge.
+				rayon.maxT = dist - 0.02f;
+
+				bool bloque = false;
+				for (uint32 j = 0; j < nbMeubles && !bloque; ++j) {
+					if (j == i) {
+						continue; // ignorer sa propre chaise
+					}
+					const Meuble &autre = mDispo.meubles[j];
+					const ModeleMeuble *modeleAutre = ModeleDe(autre.type);
+					if (modeleAutre == nullptr) {
+						continue;
+					}
+					// 1) Le meuble lui-meme (OBB 3D : centre a mi-hauteur, dimension mesuree).
+					{
+						const NkVec3f centre{ autre.x, modeleAutre->hauteur * 0.5f, autre.z };
+						const NkVec3f demi{ modeleAutre->largeur * 0.5f, modeleAutre->hauteur * 0.5f,
+										   modeleAutre->profondeur * 0.5f };
+						const NkQuatf rotation = NkQuatf::RotateY(NkAngle::FromDeg(autre.angle));
+						collision::NkRayHit3D hit;
+						if (collision::NkRayOBB3D(rayon, centre, demi, rotation, hit)) {
+							bloque = true;
+							break;
+						}
+					}
+					// 2) La personne assise sur une autre chaise : sa tete cache l'ecran.
+					if (autre.type.StartsWith("chaise")) {
+						const NkVec3f centreTete{ autre.x, (yTeteBas + yTeteHaut) * 0.5f, autre.z };
+						const NkVec3f mn = centreTete - demiTete;
+						const NkVec3f mx = centreTete + demiTete;
+						collision::NkRayHit3D hit;
+						if (collision::NkRayAABB3D(rayon, mn, mx, hit)) {
+							bloque = true;
+						}
+					}
+				}
+				if (!bloque) {
+					++libres;
+				}
+			}
+
+			const bool voit = (libres >= 3u);
+			mVisibilite.voit.PushBack(voit ? 1u : 0u);
+			if (voit) {
+				++mVisibilite.placesQuiVoient;
+			}
+		}
+
+		mVisibilite.dureeMs = float32(chrono.Elapsed().seconds * 1000.0);
+		logger.Infof("[VR08][Piece] Visibilite : %u / %u place(s) voient l'ecran | %u meuble(s) | calcul %.2f ms "
+					 "(yeux %.2f m, regle 3 points sur 5)\n",
+					 (unsigned)mVisibilite.placesQuiVoient, (unsigned)mVisibilite.places,
+					 (unsigned)nbMeubles, mVisibilite.dureeMs, kVisHauteurYeux);
+		for (uint32 i = 0; i < nbMeubles; ++i) {
+			if (mDispo.meubles[i].type.StartsWith("chaise") && mVisibilite.voit[i] == 0u) {
+				logger.Infof("[VR08][Piece] Ne voit pas : meuble %u (%s) en (%.2f, %.2f) angle %.0f deg\n",
+							 (unsigned)i, mDispo.meubles[i].type.CStr(),
+							 mDispo.meubles[i].x, mDispo.meubles[i].z, mDispo.meubles[i].angle);
+			}
+		}
 	}
 
 	bool Piece::ChargerMaillages(NkRenderer *renderer, uint32 oeil) {
@@ -298,6 +442,9 @@ namespace vr08 {
 			return false;
 		}
 		Meuble &m = mDispo.meubles[index];
+		if (m.x != x || m.z != z || m.angle != angle) {
+			mVisibiliteAJour = false;
+		}
 		m.x = x;
 		m.z = z;
 		m.angle = angle;
@@ -424,6 +571,12 @@ namespace vr08 {
 			}
 			else if (mMeubleVise == int(i)) {
 				teinte = { 1.f, 0.90f, 0.15f };
+			}
+			else if (meuble.type.StartsWith("chaise") &&
+					 i < nkentseu::uint32(mVisibilite.voit.Size()) &&
+					 mVisibilite.voit[i] == 0u) {
+				// une chaise qui ne voit pas l'ecran passe en rouge.
+				teinte = { 0.95f, 0.05f, 0.05f };
 			}
 
 			const float32 demi = NkSqrt(modele.largeur * modele.largeur +
